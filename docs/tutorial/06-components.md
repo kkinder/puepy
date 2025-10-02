@@ -90,6 +90,48 @@ Components are a way to encapsulate a piece of UI that can be reused throughout 
     3. The default slot is populated with "Your operation worked". Default slots are not named.
     5. The `handle_custom_event` method is called when the `my-custom-event` event is triggered.
 
+## Component Lifecycle: on_ready and Data Loading
+
+After a component or page is mounted, its `on_ready` method is called automatically.
+This lifecycle hook is useful for starting data loading, triggering effects, or running setup code that should occur 
+after the component is rendered.
+
+You can use `on_ready` to trigger custom events or async effects. For example:
+
+```py linenums="1" hl_lines="5 7 10 14 19"
+class CustomPage(Page):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, on_effect=self._on_effect, **kwargs)
+
+    def on_ready(self):  # (1)
+        self.trigger_event("effect")  # (2)
+
+    async def _on_effect(self, _):  # (3)
+        # Pass the event to the on_effect method, without the obsolete event argument
+        await self.on_effect()
+
+    async def on_effect(self):  # (4)
+        """Called after the page is ready."""
+        pass
+
+@app.page()
+class DefaultPage(CustomPage):
+    def initial(self):  # (5)
+        return {"items": [], "loading": True}
+
+    async def on_effect(self):  # (6)
+        await fetch(....)
+```
+
+1. The `on_ready` method is called automatically after the component or page is mounted.
+2. Use `self.trigger_event("effect")` to trigger a custom event for async effects or data loading.
+3. The `_on_effect` method receives the event and delegates to `on_effect`, omitting the obsolete event argument.
+4. The `on_effect` method is where you place your async logic to run after the page is ready.
+5. The `initial` method sets up the initial state, such as an empty items list and a loading flag.
+6. The async `on_effect` method is where you perform your data loading (e.g., with `fetch`).
+
+This pattern allows you to start loading data or trigger other side effects as soon as the component or page is ready. The `on_ready` method is called after mounting, making it the ideal place for such logic.
+
 ## Slots
 
 Slots are a way to pass content into a component. A component can define one or more slots, and the calling code can fill in the slots with content. In the example above, the `Card` component defines two slots: `card-header` and the default slot. The calling code fills in the slots by calling `card.slot("card-header")` and `card.slot()`.
